@@ -1,0 +1,57 @@
+{
+  "case_id": "example-route-001",
+  "_comment": "最小调用示例（非正式案例结果）：分阶段技术路线图，阶段为横向泳道，里程碑用菱形。",
+  "figure_type": "route",
+  "direction": "tb",
+  "title": "示例：某某材料研究技术路线",
+  "subtitle": "示意用最小示例，研究内容均为虚构",
+  "canvas": {"width": 1500, "height": 1400, "dpi": 300, "margin": 70, "gap_x": 70, "gap_y": 90},
+  "style": {"label_size": 17, "title_size": 30},
+  "phases": [
+    {"id": "p1", "label": "阶段一  方案设计", "rank": 0, "fill": "#f8fafc"},
+    {"id": "p2", "label": "阶段二  制备与表征", "rank": 1, "fill": "#f8fafc"},
+    {"id": "p3", "label": "阶段三  性能评价", "rank": 2, "fill": "#f8fafc"},
+    {"id": "p4", "label": "阶段四  总结", "rank": 3, "fill": "#f8fafc"}
+  ],
+  "nodes": [
+    {"id": "r1", "type": "generic", "label": "文献调研与需求分析", "rank": 0,
+     "source": {"file": "example.md", "locator": "4.1", "quote": "文献调研"}},
+    {"id": "r2", "type": "generic", "label": "确定技术指标与实验方案", "rank": 0,
+     "source": {"file": "example.md", "locator": "4.1", "quote": "技术指标"}},
+    {"id": "r3", "type": "milestone", "label": "M1 方案评审通过", "rank": 0,
+     "source": {"file": "example.md", "locator": "4.1", "quote": "方案评审"}},
+    {"id": "r4", "type": "generic", "label": "配方筛选与样品制备", "rank": 1,
+     "source": {"file": "example.md", "locator": "4.2", "quote": "配方筛选"}},
+    {"id": "r5", "type": "generic", "label": "结构与形貌表征", "rank": 1,
+     "source": {"file": "example.md", "locator": "4.2", "quote": "表征"}},
+    {"id": "r6", "type": "milestone", "label": "M2 工艺参数确定", "rank": 1,
+     "source": {"file": "example.md", "locator": "4.2", "quote": "工艺参数"}},
+    {"id": "r7", "type": "generic", "label": "性能测试（3 组平行）", "rank": 2,
+     "source": {"file": "example.md", "locator": "4.3", "quote": "性能测试"}},
+    {"id": "r8", "type": "generic", "label": "数据分析与机理讨论", "rank": 2,
+     "source": {"file": "example.md", "locator": "4.3", "quote": "机理讨论"}},
+    {"id": "r9", "type": "milestone", "label": "M3 指标达标", "rank": 2,
+     "source": {"file": "example.md", "locator": "4.3", "quote": "指标达标"}},
+    {"id": "r10", "type": "generic", "label": "论文撰写与成果整理", "rank": 3,
+     "source": {"file": "example.md", "locator": "4.4", "quote": "论文撰写"}}
+  ],
+  "edges": [
+    {"id": "g1", "from": "r1", "to": "r2", "kind": "control", "source": {"file": "example.md", "locator": "4.1"}},
+    {"id": "g2", "from": "r2", "to": "r3", "kind": "control", "source": {"file": "example.md", "locator": "4.1"}},
+    {"id": "g3", "from": "r3", "to": "r4", "kind": "control", "label": "进入下一阶段", "source": {"file": "example.md", "locator": "4.1"}},
+    {"id": "g4", "from": "r4", "to": "r5", "kind": "control", "source": {"file": "example.md", "locator": "4.2"}},
+    {"id": "g5", "from": "r5", "to": "r6", "kind": "control", "source": {"file": "example.md", "locator": "4.2"}},
+    {"id": "g6", "from": "r6", "to": "r7", "kind": "control", "source": {"file": "example.md", "locator": "4.2"}},
+    {"id": "g7", "from": "r7", "to": "r8", "kind": "control", "source": {"file": "example.md", "locator": "4.3"}},
+    {"id": "g8", "from": "r8", "to": "r9", "kind": "control", "source": {"file": "example.md", "locator": "4.3"}},
+    {"id": "g9", "from": "r9", "to": "r10", "kind": "control", "source": {"file": "example.md", "locator": "4.3"}},
+    {"id": "g10", "from": "r9", "to": "r4", "kind": "reflux", "label": "未达标：调整配方", "side": "E",
+     "source": {"file": "example.md", "locator": "4.3", "quote": "未达标时回到配方调整"}}
+  ],
+  "legend": [
+    {"key": "control", "label": "阶段推进/依赖"},
+    {"key": "reflux", "label": "反馈调整"}
+  ],
+  "notes": ["本示例为虚构技术路线，仅用于说明 IR 结构与调用方式。"],
+  "uncertainties": []
+}

@@ -1,0 +1,60 @@
+{
+  "case_id": "example-apparatus-001",
+  "_comment": "最小调用示例（非正式案例结果）：原料经计量泵进入带加热与回流的反应瓶，产物收集，尾气去废料。",
+  "figure_type": "apparatus",
+  "direction": "lr",
+  "title": "示例：带回流冷凝的常压反应装置",
+  "subtitle": "示意用最小示例，所有实体与连接均为虚构",
+  "canvas": {"width": 1600, "height": 1000, "dpi": 300, "margin": 70, "gap_x": 110, "gap_y": 70},
+  "grid": {"cols": 4, "rows": 3},
+  "style": {"label_size": 18, "title_size": 32},
+  "nodes": [
+    {"id": "feed", "type": "source", "label": "原料 A（甲醇）", "pos": [0, 1],
+     "source": {"file": "example.md", "locator": "步骤1", "quote": "原料A经计量泵加入反应瓶"}},
+    {"id": "pump", "type": "pump", "label": "计量泵 P-101", "pos": [1, 1],
+     "source": {"file": "example.md", "locator": "步骤1", "quote": "计量泵"}},
+    {"id": "reactor", "type": "vessel", "label": "三口烧瓶 R-201（500 mL）", "pos": [2, 1],
+     "attrs": {"value": "T = 65 °C, 300 rpm"},
+     "source": {"file": "example.md", "locator": "步骤2", "quote": "65 °C 回流 4 h"}},
+    {"id": "heater", "type": "heater", "label": "加热套", "pos": [2, 2],
+     "source": {"file": "example.md", "locator": "步骤2", "quote": "加热套升温至 65 °C"}},
+    {"id": "condenser", "type": "condenser", "label": "回流冷凝器", "pos": [2, 0],
+     "source": {"file": "example.md", "locator": "步骤2", "quote": "回流冷凝"}},
+    {"id": "sensor", "type": "sensor", "label": "热电偶 T-01", "pos": [1, 2], "attrs": {"symbol": "T"},
+     "source": {"file": "example.md", "locator": "步骤2", "quote": "热电偶测温"}},
+    {"id": "product", "type": "vessel", "label": "收集瓶", "pos": [3, 1],
+     "source": {"file": "example.md", "locator": "步骤3", "quote": "产物转入收集瓶"}},
+    {"id": "waste", "type": "waste", "label": "废液收集", "pos": [3, 2],
+     "source": {"file": "example.md", "locator": "步骤3", "quote": "残液作为废液收集"}}
+  ],
+  "edges": [
+    {"id": "e1", "from": "feed", "to": "pump", "kind": "flow", "label": "2 mL/min",
+     "source": {"file": "example.md", "locator": "步骤1", "quote": "2 mL/min"}},
+    {"id": "e2", "from": "pump", "to": "reactor", "kind": "flow",
+     "source": {"file": "example.md", "locator": "步骤1", "quote": "加入反应瓶"}},
+    {"id": "e3", "from": "heater", "to": "reactor", "kind": "control", "label": "加热",
+     "source": {"file": "example.md", "locator": "步骤2", "quote": "加热套"}},
+    {"id": "e4", "from": "sensor", "to": "heater", "kind": "control", "label": "控温反馈",
+     "source": {"file": "example.md", "locator": "步骤2", "quote": "控温"}},
+    {"id": "e5", "from": "reactor", "to": "condenser", "kind": "flow", "route": "straight", "label": "蒸气上升",
+     "source": {"file": "example.md", "locator": "步骤2", "quote": "回流冷凝"}},
+    {"id": "e6", "from": "condenser", "to": "reactor", "kind": "reflux", "label": "冷凝液回流",
+     "source": {"file": "example.md", "locator": "步骤2", "quote": "冷凝液回流"}},
+    {"id": "e7", "from": "reactor", "to": "product", "kind": "flow", "label": "产物", "from_frac": 0.4,
+     "source": {"file": "example.md", "locator": "步骤3", "quote": "产物"}},
+    {"id": "e8", "from": "reactor", "to": "waste", "kind": "flow", "label": "残液", "from_frac": 0.7,
+     "source": {"file": "example.md", "locator": "步骤3", "quote": "残液"}}
+  ],
+  "steps": [
+    {"n": 1, "node": "feed", "label": "原料经计量泵加入反应瓶", "source": {"file": "example.md", "locator": "步骤1"}},
+    {"n": 2, "node": "reactor", "label": "65 °C 回流反应 4 h", "source": {"file": "example.md", "locator": "步骤2"}},
+    {"n": 3, "node": "product", "label": "产物收集、残液分出", "source": {"file": "example.md", "locator": "步骤3"}}
+  ],
+  "legend": [
+    {"key": "flow", "label": "物料流向"},
+    {"key": "reflux", "label": "回流"},
+    {"key": "control", "label": "控制/信号"}
+  ],
+  "notes": ["本示例为虚构装置，仅用于说明 IR 结构与调用方式。"],
+  "uncertainties": []
+}
