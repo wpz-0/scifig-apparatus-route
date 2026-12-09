@@ -1,0 +1,29 @@
+{
+  "case_id": "example-chart-001",
+  "_comment": "最小调用示例（非正式案例结果）：依据源数据表绘制的分组柱状图，数值均为虚构。",
+  "figure_type": "chart",
+  "title": "示例：不同处理组的含量对比",
+  "subtitle": "示意用最小示例，数据均为虚构",
+  "canvas": {"width": 1600, "height": 1000, "dpi": 300},
+  "chart": {
+    "kind": "bar",
+    "title": "不同处理组的含量对比（均值 ± SD，n = 3）",
+    "x_label": "处理组",
+    "y_label": "含量（mg/g）",
+    "y_lim": [0, 12],
+    "series": [
+      {"name": "样品 A",
+       "source": {"file": "example_data.csv", "locator": "rows 2-4", "quote": "group,value,sd"},
+       "data": [{"x": "对照组", "y": 5.2, "sd": 0.3}, {"x": "低剂量", "y": 6.8, "sd": 0.4}, {"x": "高剂量", "y": 9.1, "sd": 0.5}]},
+      {"name": "样品 B",
+       "source": {"file": "example_data.csv", "locator": "rows 6-8", "quote": "group,value,sd"},
+       "data": [{"x": "对照组", "y": 4.9, "sd": 0.2}, {"x": "低剂量", "y": 5.5, "sd": 0.3}, {"x": "高剂量", "y": 7.4, "sd": 0.4}]}
+    ]
+  },
+  "nodes": [],
+  "edges": [],
+  "steps": [],
+  "legend": null,
+  "notes": ["本示例为虚构数据，仅用于说明图表 IR 结构与调用方式。"],
+  "uncertainties": []
+}
