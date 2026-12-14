@@ -1,0 +1,161 @@
+{
+  "mode": "graph",
+  "title": "循环水路与压力监测",
+  "caption": "滤器 F1 的旁路返回 T1，净水流入 T2。压力表通过独立信号线向 D1 传送读数。装置示意，非按比例。",
+  "refs": {
+    "loop": {
+      "file": "task.md",
+      "loc": "第 2 行",
+      "lines": [
+        2,
+        2
+      ],
+      "quote": "水箱 T1 的出口接泵 P1，P1 出口接滤器 F1。F1 净水口接收集罐 T2，旁路返回 T1。"
+    },
+    "signal": {
+      "file": "task.md",
+      "loc": "第 3 行",
+      "lines": [
+        3,
+        3
+      ],
+      "quote": "压力表 G1 连接 F1 上端测口，读数送至记录仪 D1。"
+    }
+  },
+  "nodes": [
+    {
+      "id": "T1",
+      "label": "水箱 T1",
+      "symbol": "tank",
+      "at": [
+        0,
+        1
+      ],
+      "ref": "loop"
+    },
+    {
+      "id": "P1",
+      "label": "泵 P1",
+      "symbol": "pump",
+      "at": [
+        1,
+        1
+      ],
+      "ref": "loop"
+    },
+    {
+      "id": "F1",
+      "label": "滤器 F1",
+      "symbol": "filter",
+      "at": [
+        2,
+        1
+      ],
+      "ref": "loop"
+    },
+    {
+      "id": "T2",
+      "label": "收集罐 T2",
+      "symbol": "tank",
+      "at": [
+        3,
+        1
+      ],
+      "ref": "loop"
+    },
+    {
+      "id": "G1",
+      "label": "压力表 G1",
+      "symbol": "sensor",
+      "at": [
+        2,
+        0
+      ],
+      "ref": "signal",
+      "color": "#215489",
+      "fill": "#f2f6fa"
+    },
+    {
+      "id": "D1",
+      "label": "记录仪 D1",
+      "symbol": "detector",
+      "at": [
+        3,
+        0
+      ],
+      "ref": "signal",
+      "color": "#215489",
+      "fill": "#f2f6fa"
+    }
+  ],
+  "edges": [
+    {
+      "id": "a",
+      "src": "T1",
+      "dst": "P1",
+      "ref": "loop"
+    },
+    {
+      "id": "b",
+      "src": "P1",
+      "dst": "F1",
+      "ref": "loop"
+    },
+    {
+      "id": "c",
+      "src": "F1",
+      "dst": "T2",
+      "label": "净水",
+      "ref": "loop"
+    },
+    {
+      "id": "r",
+      "src": "F1:S",
+      "dst": "T1:S",
+      "kind": "return",
+      "label": "旁路回流",
+      "ref": "loop"
+    },
+    {
+      "id": "port",
+      "src": "G1",
+      "dst": "F1",
+      "kind": "link",
+      "label": "测口",
+      "ref": "signal"
+    },
+    {
+      "id": "d",
+      "src": "G1",
+      "dst": "D1",
+      "kind": "data",
+      "label": "读数",
+      "ref": "signal"
+    }
+  ],
+  "paths": [
+    [
+      "T1",
+      "P1",
+      "F1",
+      "T2"
+    ],
+    [
+      "F1",
+      "T1"
+    ],
+    [
+      "G1",
+      "D1"
+    ]
+  ],
+  "forbid": [
+    [
+      "T2",
+      "F1"
+    ]
+  ],
+  "answers": {
+    "flow_summary": "T1 → P1 → F1，F1 净水口 → T2，旁路 → T1。G1 → D1 为读数。"
+  }
+}
