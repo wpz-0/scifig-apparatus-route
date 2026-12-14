@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import sys
+from html import unescape as html_unescape
 
 CJK_RE = re.compile(r'[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]')
 
@@ -57,6 +58,11 @@ NODE_DEFAULT_SIZE = {
     "mixer": (100, 100), "tank": (110, 130), "source": (130, 70),
     "waste": (130, 70), "instrument": (130, 80), "milestone": (110, 80),
     "stage": (150, 90), "generic": (160, 80), "plate": (120, 80),
+    # 生物 / 组学 / 数据类图元
+    "tube": (70, 130), "cellflask": (110, 120), "incubator": (130, 110), "centrifuge": (120, 120),
+    "microscope": (120, 130), "bioreactor": (120, 150), "shaker": (130, 90), "freezer": (120, 110),
+    "computer": (140, 110), "sequencer": (140, 100), "gel": (110, 130), "waterbath": (130, 90),
+    "pipette": (60, 130),
 }
 
 
@@ -229,13 +235,14 @@ def arrow_head(tip, frm, size=10, color="#000"):
 
 
 # ---------------------------------------------------------------- 布局
-def _port(n, side, frac=0.5):
-    """节点边上的接口点; frac 为沿该边的比例(0..1), 用于把同侧多条连线错开。"""
+def _port(n, side, frac=0.5, outset=False):
+    """节点边上的接口点; frac 为沿该边的比例(0..1), 用于把同侧多条连线错开。
+    标签在图元下方时, 南向接口下移到标签之下, 避免连线穿过标签文字。"""
     x, y, w, h = n["x"], n["y"], n["w"], n["h"]
     if side == "N":
         return (x + w * frac, y)
     if side == "S":
-        return (x + w * frac, y + h)
+        return (x + w * frac, y + h + (n.get("_label_h", 0) + 4 if outset else 0))
     if side == "W":
         return (x, y + h * frac)
     return (x + w, y + h * frac)
@@ -350,6 +357,24 @@ def layout(ir):
         top = max(top, ir["_subtitle_baseline"] + small * 0.6)
     top += 30
     grid = ir.get("grid")
+    if grid == "auto":
+        # 自动网格: 已给 pos 的保留; 其余按 rank(其次输入顺序)填入空格
+        import math
+        occupied = {tuple(int(v) for v in n["pos"][:2]) for n in nodes.values() if n.get("pos")}
+        pending = [k for k, n in nodes.items() if not n.get("pos")]
+        n_all = len(nodes)
+        cols = max(1, int(math.ceil(math.sqrt(max(1, n_all) * 1.6))))
+        if occupied:
+            cols = max(cols, max(c for c, r in occupied) + 1)
+        rows = max(1, int(math.ceil(n_all / cols)))
+        if occupied:
+            rows = max(rows, max(r for c, r in occupied) + 1)
+        order = sorted(pending, key=lambda k: (float(nodes[k].get("rank", 0)), list(nodes).index(k)))
+        free = [(c, r) for r in range(rows + len(order)) for c in range(cols) if (c, r) not in occupied]
+        for k, cell in zip(order, free):
+            nodes[k]["pos"] = list(cell)
+        rows = max(r for c, r in (n["pos"] for n in nodes.values() if n.get("pos"))) + 1
+        grid = ir["grid"] = {"cols": cols, "rows": rows}
     positioned = [k for k, n in nodes.items()
                   if (isinstance(n.get("x"), (int, float)) and isinstance(n.get("y"), (int, float)))
                   or (grid and n.get("pos"))]
@@ -470,8 +495,8 @@ def route_edge(s, t, e, clearance=30, bounds=None, direction="lr"):
     bounds 为整图内容包围盒; 回流边绕到整图外侧, 避免穿过中间节点。"""
     so, si = _choose_sides(s, t, e, direction)
     back = so == si
-    sp = _port(s, so, e.get("from_frac", 0.3 if back else 0.5))
-    tp = _port(t, si, e.get("to_frac", 0.25 if back else 0.5))
+    sp = _port(s, so, e.get("from_frac", 0.3 if back else 0.5), outset=True)
+    tp = _port(t, si, e.get("to_frac", 0.25 if back else 0.5), outset=(si == "S"))
     if e.get("route") == "straight":  # 直连(如套管内外、紧邻部件)
         return [sp, tp]
     vo, vi = _SIDE_VEC[so], _SIDE_VEC[si]
@@ -519,6 +544,9 @@ def draw_glyph(prims, n, st, label_lines):
     f = st.get("node_fill", "#ffffff")
     cx, cy = x + w / 2, y + h / 2
     attr = {"data-node-id": n["id"]}
+    _src = n.get("source") or {}
+    if _src.get("file"):
+        attr["data-source"] = f"{_src['file']}#{_src.get('locator', '')}"
     if typ in ("vessel", "flask"):
         neck_w = w * 0.28
         top = y + h * 0.08
@@ -621,6 +649,106 @@ def draw_glyph(prims, n, st, label_lines):
                 prims.append(circle(x + w * (0.2 + 0.3 * i), y + h * (0.3 + 0.4 * j), h * 0.08,
                                     fill="#e5e7eb", stroke="#9ca3af", sw=max(1, lw - 1)))
         return {"label_y": y + h + st["label_size"] * 1.3, "label_x": cx}
+    # ---- 生物 / 组学 / 数据类图元 (标签统一放在图元下方) ----
+    lab = {"label_y": y + h + st["label_size"] * 1.3, "label_x": cx}
+    if typ == "tube":
+        prims.append(poly([(x + w * 0.15, y + h * 0.12), (x + w * 0.85, y + h * 0.12), (x + w * 0.85, y + h * 0.5),
+                           (cx, y + h), (x + w * 0.15, y + h * 0.5)], fill=f, stroke=s, sw=lw, extra=attr))
+        prims.append(rect(x + w * 0.08, y, w * 0.84, h * 0.1, fill="#94a3b8", stroke=s, sw=max(1, lw - 1), rx=3))
+        prims.append(rect(x + w * 0.15, y + h * 0.5, w * 0.7, h * 0.12, fill="#bfdbfe", stroke="none", sw=0))
+        return lab
+    if typ == "pipette":
+        prims.append(rect(cx - w * 0.12, y, w * 0.24, h * 0.3, fill="#e2e8f0", stroke=s, sw=max(1, lw - 1), rx=4, extra=attr))
+        prims.append(rect(cx - w * 0.16, y + h * 0.3, w * 0.32, h * 0.42, fill=f, stroke=s, sw=lw, rx=4))
+        prims.append(poly([(cx - w * 0.12, y + h * 0.72), (cx + w * 0.12, y + h * 0.72), (cx, y + h)], fill="#cbd5e1", stroke=s, sw=max(1, lw - 1)))
+        return lab
+    if typ == "cellflask":
+        # 细胞培养瓶: 顶部瓶颈+瓶盖, 瓶体上窄下宽, 下部为培养液
+        prims.append(poly([(x + w * 0.08, y + h), (x, y + h * 0.38), (x + w, y + h * 0.38), (x + w * 0.92, y + h)],
+                          fill=f, stroke=s, sw=lw, extra=attr))
+        prims.append(rect(cx - w * 0.1, y + h * 0.14, w * 0.2, h * 0.25, fill=f, stroke=s, sw=lw))
+        prims.append(rect(cx - w * 0.14, y + h * 0.06, w * 0.28, h * 0.09, fill="#94a3b8", stroke=s, sw=max(1, lw - 1), rx=2))
+        prims.append(poly([(x + w * 0.1, y + h * 0.7), (x + w * 0.9, y + h * 0.7), (x + w * 0.92, y + h), (x + w * 0.08, y + h)],
+                          fill="#dbeafe", stroke="none", sw=0, extra={"opacity": 0.8}))
+        return lab
+    if typ == "incubator":
+        prims.append(rect(x, y, w, h, fill=f, stroke=s, sw=lw, rx=6, extra=attr))
+        prims.append(rect(x + w * 0.08, y + h * 0.1, w * 0.5, h * 0.22, fill="#0f172a", stroke="none", sw=0, rx=3))
+        prims.append(line([(x + w * 0.65, y + h * 0.5), (x + w * 0.92, y + h * 0.5)], stroke=s, sw=max(1, lw)))
+        prims.append(line([(x + w * 0.08, y + h * 0.7), (x + w * 0.92, y + h * 0.7)], stroke="#94a3b8", sw=max(1, lw - 1)))
+        return lab
+    if typ == "centrifuge":
+        prims.append(rect(x, y + h * 0.08, w, h * 0.84, fill=f, stroke=s, sw=lw, rx=10, extra=attr))
+        prims.append(circle(cx, cy + h * 0.05, min(w, h) * 0.3, fill="#e2e8f0", stroke=s, sw=lw))
+        for ang in (90, 210, 330):
+            a = math.radians(ang)
+            prims.append(circle(cx + math.cos(a) * min(w, h) * 0.18, cy + h * 0.05 + math.sin(a) * min(w, h) * 0.18,
+                                min(w, h) * 0.05, fill="#64748b", stroke="none", sw=0))
+        prims.append(circle(cx, cy + h * 0.05, min(w, h) * 0.04, fill=s, stroke="none", sw=0))
+        return lab
+    if typ == "microscope":
+        prims.append(rect(x + w * 0.05, y + h * 0.85, w * 0.9, h * 0.12, fill=f, stroke=s, sw=lw, rx=3, extra=attr))
+        prims.append(rect(cx - w * 0.08, y + h * 0.25, w * 0.16, h * 0.35, fill=f, stroke=s, sw=lw))
+        prims.append(rect(cx - w * 0.1, y + h * 0.1, w * 0.2, h * 0.16, fill="#94a3b8", stroke=s, sw=max(1, lw - 1), rx=3))
+        prims.append(line([(cx + w * 0.08, y + h * 0.3), (x + w * 0.75, y + h * 0.3), (x + w * 0.75, y + h * 0.85)], stroke=s, sw=lw))
+        prims.append(rect(x + w * 0.25, y + h * 0.62, w * 0.5, h * 0.08, fill="#cbd5e1", stroke=s, sw=max(1, lw - 1)))
+        prims.append(rect(cx - w * 0.07, y + h * 0.55, w * 0.14, h * 0.08, fill="#475569", stroke="none", sw=0))
+        return lab
+    if typ == "bioreactor":
+        prims.append(rect(x + w * 0.1, y + h * 0.12, w * 0.8, h * 0.86, fill=f, stroke=s, sw=lw, rx=w * 0.3, extra=attr))
+        prims.append(rect(x + w * 0.1, y + h * 0.5, w * 0.8, h * 0.4, fill="#dbeafe", stroke="none", sw=0, rx=w * 0.3))
+        prims.append(line([(cx, y + h * 0.12), (cx, y + h * 0.85)], stroke=s, sw=lw))
+        prims.append(line([(cx - w * 0.25, y + h * 0.8), (cx + w * 0.25, y + h * 0.8)], stroke=s, sw=lw))
+        prims.append(line([(x + w * 0.3, y), (x + w * 0.3, y + h * 0.14)], stroke=s, sw=lw))
+        prims.append(line([(x + w * 0.7, y), (x + w * 0.7, y + h * 0.14)], stroke=s, sw=lw))
+        prims.append(circle(x + w * 0.3, y, 3, fill="#ef4444", stroke="none", sw=0))
+        prims.append(circle(x + w * 0.7, y, 3, fill="#2563eb", stroke="none", sw=0))
+        return lab
+    if typ == "shaker":
+        prims.append(rect(x, y + h * 0.6, w, h * 0.3, fill=f, stroke=s, sw=lw, rx=6, extra=attr))
+        prims.append(poly([(cx - w * 0.2, y + h * 0.1), (cx + w * 0.2, y + h * 0.1), (cx + w * 0.28, y + h * 0.6),
+                           (cx - w * 0.28, y + h * 0.6)], fill=f, stroke=s, sw=lw))
+        for i in range(3):
+            yy = y + h * (0.68 + 0.08 * i)
+            prims.append(line([(x + w * 0.08, yy), (x + w * 0.35, yy)], stroke="#94a3b8", sw=max(1, lw - 1), dash="3 3"))
+        return lab
+    if typ == "freezer":
+        prims.append(rect(x, y, w, h, fill=f, stroke=s, sw=lw, rx=6, extra=attr))
+        prims.append(line([(x, y + h * 0.45), (x + w, y + h * 0.45)], stroke=s, sw=lw))
+        prims.append(line([(x + w * 0.8, y + h * 0.15), (x + w * 0.8, y + h * 0.35)], stroke=s, sw=max(2, lw)))
+        prims.append(line([(x + w * 0.8, y + h * 0.55), (x + w * 0.8, y + h * 0.9)], stroke=s, sw=max(2, lw)))
+        prims.append(line([(x + w * 0.1, y + h * 0.6), (x + w * 0.6, y + h * 0.6)], stroke="#38bdf8", sw=max(1, lw - 1), dash="4 3"))
+        return lab
+    if typ == "computer":
+        prims.append(rect(x + w * 0.08, y, w * 0.84, h * 0.62, fill=f, stroke=s, sw=lw, rx=4, extra=attr))
+        prims.append(rect(x + w * 0.12, y + h * 0.05, w * 0.76, h * 0.52, fill="#e0f2fe", stroke="none", sw=0))
+        prims.append(rect(cx - w * 0.06, y + h * 0.62, w * 0.12, h * 0.18, fill="#94a3b8", stroke="none", sw=0))
+        prims.append(rect(x + w * 0.25, y + h * 0.8, w * 0.5, h * 0.12, fill=f, stroke=s, sw=max(1, lw - 1), rx=3))
+        return lab
+    if typ == "sequencer":
+        prims.append(rect(x, y + h * 0.1, w, h * 0.8, fill=f, stroke=s, sw=lw, rx=6, extra=attr))
+        for i in range(5):
+            prims.append(line([(x + w * (0.12 + 0.18 * i), y + h * 0.3), (x + w * (0.12 + 0.18 * i), y + h * 0.8)],
+                              stroke="#2563eb", sw=max(1, lw - 1), dash="2 2"))
+        prims.append(rect(x + w * 0.08, y + h * 0.14, w * 0.36, h * 0.12, fill="#0f172a", stroke="none", sw=0, rx=2))
+        return lab
+    if typ == "gel":
+        prims.append(rect(x, y, w, h, fill="#f8fafc", stroke=s, sw=lw, rx=3, extra=attr))
+        for i in range(4):
+            lx = x + w * (0.2 + 0.2 * i)
+            prims.append(rect(lx - 3, y + h * 0.08, 6, h * 0.06, fill="#334155", stroke="none", sw=0))
+            for j, fy in enumerate((0.35, 0.55, 0.72)):
+                if (i + j) % 2 == 0:
+                    prims.append(line([(lx - 8, y + h * fy), (lx + 8, y + h * fy)], stroke="#1d4ed8", sw=max(2, lw), dash="5 2"))
+        return lab
+    if typ == "waterbath":
+        prims.append(rect(x, y + h * 0.25, w, h * 0.7, fill="#e0f2fe", stroke=s, sw=lw, rx=4, extra=attr))
+        for i in range(3):
+            x0 = x + w * (0.1 + 0.3 * i)
+            prims.append(line([(x0, y + h * 0.45), (x0 + w * 0.1, y + h * 0.4), (x0 + w * 0.2, y + h * 0.45)],
+                              stroke="#0284c7", sw=max(1, lw - 1)))
+        prims.append(circle(x + w * 0.85, y + h * 0.1, h * 0.06, fill="#f87171", stroke="none", sw=0))
+        return lab
     # generic / stage
     fill = "#eff6ff" if typ == "stage" else f
     rx = 8 if typ == "generic" else 12
@@ -693,6 +821,23 @@ def _overlap_area(a, b):
     return max(0, w) * max(0, h)
 
 
+def _step_of_node(ir, nid):
+    """节点自身无 step 时, 从 steps 列表中查绑定该节点的步骤编号。"""
+    for s in ir.get("steps") or []:
+        if s.get("node") == nid:
+            return s.get("n")
+    return None
+
+
+def _in_phase(rank, ph):
+    """节点 rank 是否属于该阶段: 支持 rank n 或 rank_from-rank_to 区间。"""
+    if rank is None:
+        return False
+    if ph.get("rank_from") is not None:
+        return ph["rank_from"] <= float(rank) <= ph.get("rank_to", ph["rank_from"])
+    return float(rank) == float(ph.get("rank", -1))
+
+
 def render(ir):
     st = dict(DEFAULT_STYLE, **ir.get("style", {}))
     st["kinds"] = dict(DEFAULT_STYLE["kinds"], **ir.get("style", {}).get("kinds", {}))
@@ -702,22 +847,33 @@ def render(ir):
     layers["canvas"].append(rect(0, 0, W, H, fill=st["bg"]))
     nodes, edges = ir["_nodes"], ir["_edges"]
 
-    # 阶段泳道
+    # 阶段泳道: 横向流程(lr)画成纵向分区, 纵向流程(tb)画成横向分区, 避免多条泳道互相叠压
     phases = ir.get("phases") or []
     if phases:
+        horizontal_bands = ir.get("direction", "lr") == "tb"
+        gy0 = min(n["y"] for n in nodes.values()) - 40
+        gy1 = max(n["y"] + n["h"] + n.get("_label_h", 0) for n in nodes.values()) + 20
         gx0 = min(n["x"] for n in nodes.values()) - 40
         gx1 = max(n["x"] + n["w"] for n in nodes.values()) + 40
         for ph in phases:
-            ranks = [k for k, n in nodes.items() if n.get("rank") == ph.get("rank")]
+            ranks = [k for k, n in nodes.items() if _in_phase(n.get("rank"), ph)]
             if not ranks:
                 continue
-            y0 = min(nodes[k]["y"] for k in ranks) - 40
-            y1 = max(nodes[k]["y"] + nodes[k]["h"] + nodes[k].get("_label_h", 0) for k in ranks) + 20
-            layers["grid"].append(rect(gx0, y0, gx1 - gx0, y1 - y0, fill=ph.get("fill", "#f8fafc"),
+            if horizontal_bands:
+                y0 = min(nodes[k]["y"] for k in ranks) - 40
+                y1 = max(nodes[k]["y"] + nodes[k]["h"] + nodes[k].get("_label_h", 0) for k in ranks) + 20
+                box = (gx0, y0, gx1 - gx0, y1 - y0)
+                lx, ly, anchor = gx0 + 14, y0 + st["small_size"] * 1.2, "start"
+            else:
+                x0 = min(nodes[k]["x"] for k in ranks) - 40
+                x1 = max(nodes[k]["x"] + nodes[k]["w"] for k in ranks) + 40
+                box = (x0, gy0, x1 - x0, gy1 - gy0)
+                lx, ly, anchor = x0 + 14, gy0 + st["small_size"] * 1.2, "start"
+            layers["grid"].append(rect(box[0], box[1], box[2], box[3], fill=ph.get("fill", "#f8fafc"),
                                       stroke="#cbd5e1", sw=1, rx=10, dash="4 4",
                                       extra={"data-phase-id": ph.get("id", "")}))
-            layers["grid"].append(text(gx0 + 14, y0 + st["small_size"] * 1.2, ph.get("label", ""),
-                                       size=st["small_size"], fill=st["muted"], weight="bold",
+            layers["grid"].append(text(lx, ly, ph.get("label", ""), size=st["small_size"], fill=st["muted"],
+                                       weight="bold", anchor=anchor,
                                        extra={"data-phase-id": ph.get("id", ""), "data-role": "phase-label"}))
 
     # 节点标签预先排版(供连线标签避让)
@@ -794,8 +950,10 @@ def render(ir):
         for i, ln in enumerate(plan["lines"]):
             layers["labels"].append(text(lp["label_x"], ty + i * lh, ln, size=size, fill=st["text"],
                                          anchor="middle", extra={"data-node-id": n["id"], "data-role": "node-label"}))
-        # 步骤编号徽章
+        # 步骤编号徽章(节点未写 step 时, 回退到 steps 列表中绑定该节点的编号)
         step = n.get("step")
+        if step is None:
+            step = _step_of_node(ir, n["id"])
         if step is not None:
             bx, by, br = n["x"] + 4, n["y"] + 4, size * 0.75
             layers["labels"].append(circle(bx, by, br, fill=st["palette"][0], stroke=st["bg"], sw=2,
@@ -831,20 +989,33 @@ def render(ir):
         legend = [{"key": k, "label": st["kind_labels"].get(k, k)} for k in used]
     if legend:
         lx = 70
-        ly = H - 46
+        # 先按宽度分行, 再从底部向上排, 保证换行后不出画布
+        rows, cur_row, cur = [], [], lx
+        for ent in legend:
+            need = 48 + text_width(ent.get("label", ent.get("key", "")), st["small_size"]) + 36
+            if cur + need > W - 40 and cur_row:
+                rows.append(cur_row)
+                cur_row, cur = [], lx
+            cur_row.append(ent)
+            cur += need
+        if cur_row:
+            rows.append(cur_row)
+        row_idx = {id(e): i for i, r in enumerate(rows) for e in r}
+        ly = H - 46 - (len(rows) - 1) * st["small_size"] * 1.8
         layers["legend"].append(text(lx, ly - st["small_size"] * 1.8, "图例", size=st["small_size"],
                                      fill=st["muted"], weight="bold", extra={"data-role": "legend-title"}))
-        cur = lx
+        cur, prev = lx, -1
         for ent in legend:
+            i = row_idx[id(ent)]
+            if i != prev:
+                cur, prev = lx, i
+            ly = H - 46 - (len(rows) - 1 - i) * st["small_size"] * 1.8
             key = ent.get("key", "")
             ks = st["kinds"].get(key, {"color": ent.get("color", st["palette"][0]), "dash": ent.get("dash")})
             color = ent.get("color", ks["color"])
             dash = ent.get("dash", ks["dash"])
             label = ent.get("label", key)
             need = 48 + text_width(label, st["small_size"]) + 36
-            if cur + need > W - 40:
-                cur = lx
-                ly += st["small_size"] * 1.8
             layers["legend"].append(line([(cur, ly), (cur + 40, ly)], stroke=color, sw=st["line_width"], dash=dash,
                                          extra={"data-legend-key": key}))
             layers["legend"].append(arrow_head((cur + 40, ly), (cur, ly), size=10, color=color))
@@ -879,6 +1050,9 @@ def to_svg(ir, layers):
                f'viewBox="0 0 {W:g} {H:g}" font-family="{_esc(font)}">'
                f'<title>{_esc(ir.get("title", ""))}</title>'
                f'<desc>scifig IR render; case={_esc(ir.get("case_id", ""))}</desc>')
+    # 把 IR 嵌入 SVG: 编辑后仍可用 --from-svg 重新渲染, SVG 自身即"可编辑源文件"
+    public_ir = {k: v for k, v in ir.items() if not k.startswith("_") or k == "_compiled_from"}
+    out.append(f'<metadata id="scifig-ir">{_esc(json.dumps(public_ir, ensure_ascii=False))}</metadata>')
     for name in ("canvas", "grid", "apparatus", "flows", "labels", "legend", "title", "annotations"):
         prims = layers.get(name, [])
         if not prims:
@@ -1226,11 +1400,23 @@ def main(argv=None):
     ap.add_argument("--stem", default=None)
     ap.add_argument("--emit-prims", default=None)
     ap.add_argument("--layout-check", action="store_true")
+    ap.add_argument("--from-svg", action="store_true", help="输入是本工具生成的 SVG: 从 <metadata id=scifig-ir> 还原 IR 后重绘")
+    ap.add_argument("--report", default=None, help="把渲染报告另存为 JSON")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
-    with open(a.ir, encoding="utf-8") as f:
-        ir = json.load(f)
-    stem = a.stem or ir.get("output_stem", "figure")
+    if a.from_svg or a.ir.lower().endswith(".svg"):
+        with open(a.ir, encoding="utf-8") as f:
+            svg_text = f.read()
+        m = re.search(r'<metadata id="scifig-ir">(.*?)</metadata>', svg_text, re.S)
+        if not m:
+            print(json.dumps({"errors": [f"{a.ir}: 未找到 <metadata id=scifig-ir>, 不是本工具生成的 SVG"]}, ensure_ascii=False))
+            return 2
+        ir = json.loads(html_unescape(m.group(1)))
+        stem = a.stem or ir.get("output_stem", "figure")
+    else:
+        with open(a.ir, encoding="utf-8") as f:
+            ir = json.load(f)
+        stem = a.stem or ir.get("output_stem", "figure")
     fmts = [s.strip() for s in a.formats.split(",") if s.strip()]
     report = {"case_id": ir.get("case_id"), "figure_type": ir.get("figure_type"), "files": {}, "errors": []}
     if ir.get("figure_type") == "chart" and ir.get("chart"):
@@ -1272,6 +1458,9 @@ def main(argv=None):
                 report["errors"].append(f"pptx export failed: {e}")
         if a.layout_check:
             report["layout"] = layout_check(ir)
+    if a.report:
+        with open(a.report, "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=2)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if not report["errors"] or any(k in report["files"] for k in ("svg", "png", "pdf")) else 1
 
