@@ -2,6 +2,8 @@
 
 IR 是一个 JSON 对象，是“材料 → 图”的唯一中间层。所有字段名区分大小写。
 
+> 推荐先用精简描述语言写 `.scifig`（语法见 `scifig_dsl.md`），再由 `build_ir.py` 编译成符合本规范的 IR；本规范用于直接写 JSON 或核对编译结果。
+
 ## 顶层字段
 
 | 字段 | 类型 | 必填 | 说明 |
@@ -12,12 +14,12 @@ IR 是一个 JSON 对象，是“材料 → 图”的唯一中间层。所有字
 | `subtitle` | string | 否 | 副标题（材料名、条件摘要等） |
 | `direction` | string | 否 | `lr`（自左向右，默认）或 `tb`（自上而下） |
 | `canvas` | object | 否 | `width`、`height`（画布单位 px，按 96 px/in 导出）、`dpi`（默认 300）、`margin`、`gap_x`、`gap_y`；宽高会被自动扩展以容纳内容 |
-| `grid` | object | 否 | `{"cols": n, "rows": m}`，配合节点 `pos` 做空间布局 |
+| `grid` | object \| `"auto"` | 否 | `{"cols": n, "rows": m}` 配合节点 `pos` 做空间布局；`"auto"` 表示按 `rank` 自动填入空格 |
 | `style` | object | 否 | 覆盖默认样式：`font`、`bg`、`text`、`line`、`muted`、`node_fill`、`node_stroke`、`title_size`、`label_size`、`small_size`、`line_width`、`palette[]`、`kinds{}`、`kind_labels{}` |
 | `nodes` | array | 是（chart/edit 可空） | 实体列表，见下 |
 | `edges` | array | 否 | 连接/流向列表，见下 |
-| `steps` | array | flow/route 建议有 | 编号步骤列表，见下 |
-| `phases` | array | route 建议有 | `[{id, label, rank, fill?}]`，按 `rank` 画横向阶段泳道 |
+| `steps` | array | flow/route 建议有 | 编号步骤列表，见下；节点未写 `step` 时，徽章取 `steps` 中绑定该节点的编号 |
+| `phases` | array | route 建议有 | `[{id, label, rank \| rank_from+rank_to, fill?}]`；横向流程画成纵向泳道分区，纵向流程画成横向分区 |
 | `legend` | array \| null | 否 | `[{key, label, color?, dash?}]`；省略则按使用的 kind 自动生成；设 `null` 则不画图例 |
 | `chart` | object | chart 必填 | 见“图表” |
 | `annotations` | array | 否 | `[{x, y, text, size?, anchor?}]` 自由注释（少用） |
@@ -31,7 +33,7 @@ IR 是一个 JSON 对象，是“材料 → 图”的唯一中间层。所有字
 |-|-|-|-|
 | `id` | string | 是 | 唯一、可读、稳定（如 `reactor-1`） |
 | `label` | string | 是 | 图上显示文字，用材料原词；同类部件加编号/参数区分 |
-| `type` | string | 否 | 图元类型，默认 `generic`；可选：`vessel` 烧瓶、`beaker` 烧杯、`column` 柱、`pump` 泵、`valve` 阀、`heater` 加热、`condenser` 冷凝器、`sensor` 传感器、`filter` 过滤器、`mixer` 混合器、`tank` 储罐、`source` 原料、`waste` 废料、`instrument` 仪器、`milestone` 里程碑、`stage` 阶段框、`plate` 孔板、`generic` 通用框 |
+| `type` | string | 否 | 图元类型，默认 `generic`；可选：`vessel` 烧瓶、`beaker` 烧杯、`column` 柱、`pump` 泵、`valve` 阀、`heater` 加热、`condenser` 冷凝器、`sensor` 传感器、`filter` 过滤器、`mixer` 混合器、`tank` 储罐、`source` 原料、`waste` 废料、`instrument` 仪器、`milestone` 里程碑、`stage` 阶段框、`plate` 孔板、`generic` 通用框，以及生物/组学图元 `cellflask`、`tube`、`pipette`、`centrifuge`、`incubator`、`microscope`、`bioreactor`、`shaker`、`freezer`、`waterbath`、`gel`、`sequencer`、`computer`（形状见 `style_spec.md` 第 1 节） |
 | `step` | int | 否 | 步骤编号徽章，须在 `steps[].n` 序列内 |
 | `rank` | number | 否 | 层号（自动布局时作为锚点；route 类型对应阶段） |
 | `row` | number | 否 | 同层内排序 |

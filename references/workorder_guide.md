@@ -2,9 +2,9 @@
 
 ## 1. 先读什么
 
-1. `/input/case.json`：找 `case_id`、任务描述（常见键：`task`、`prompt`、`description`、`requirements`、`output_contract`）、材料清单（`inputs`/`materials`/`files`/`attachments`）。
+1. `/input/case.json`：用 `python3 "$SKILL_DIR/scripts/material.py" case /input/case.json` 一次打印 `case_id`、任务描述、`output_contract` 字段名与材料清单。
 2. `/input/task.md`：题目正文，含必须覆盖的要素。
-3. 材料本体：PDF、CSV、SVG、PPTX。**按文件实际内容解析**，不要用领域标签去“补”内容。
+3. 材料本体：`material.py extract` 把 PDF/CSV 抽成带页码/行号的文本，再用 `material.py find "<关键词>" --json` 定位，每条结果自带 `{file, locator, quote}`，直接写进 `.scifig` 的 `src`。**按文件实际内容解析**，不要用领域标签去“补”内容。
 
 ## 2. 判定工单类型
 
@@ -12,11 +12,11 @@
 |-|-|-|
 | 部件清单、装配关系、接口、管路连接 | `apparatus` | `nodes`（带类型）+ `edges`（流向）+ 可选 `grid/pos` |
 | 操作步骤、工艺流程、先后顺序、分流合流、循环 | `flow` | `steps` + `nodes`（带 `step`）+ `edges`（含 `reflux`） |
-| 研究阶段、里程碑、方法手段、阶段依赖 | `route` | `phases` + `nodes`（带 `rank`、`milestone`）+ `edges` |
+| 研究阶段、里程碑、方法手段、阶段依赖 | `route` | `phases`（`rank` 可为区间）+ `nodes`（带 `rank`、`milestone`）+ `edges` |
 | 数据表、测量值、均值/误差 | `chart` | `chart.series[].data` + `source` |
 | 现成 SVG/PPTX 要求修改某处 | `edit` | `edit_source.py` 的 ops |
 
-一个案例可能同时要“装置图 + 技术路线”，以 task.md 明确要求的主体图为准；若要求两张，分别输出两个 IR（`output_stem` 不同），result.json 的 `main_result` 以主图为准，`artifacts` 列出全部。
+**多图工单**：一个案例常常同时要求“装置图 + 技术路线图”或“路线图 + 数据图”。做法是每张图各写一个 `.scifig`（`stem` 不同），一次 `run_case.py --specs a.scifig b.scifig ...` 全部生成；`result.json` 的 `figures[]` 列出每张图，`output_contract_result` 会按字段名里的图名/类型（`route_svg`、`chart_png`…）映射到对应文件。若还需修改已有源图，再加 `--edits ops.json`。
 
 ## 3. 各类型的抽取清单
 
@@ -37,8 +37,9 @@
 - [ ] 每步的关键参数（温度、时间、转速）放 `attrs.value`，并附 `source`。
 
 ### route（技术路线）
-- [ ] 阶段划分与顺序：`phases[]`，`rank` 0..k。
-- [ ] 每阶段的研究内容：节点 `rank` 对应阶段；多节点同阶段按 `row` 排序。
+- [ ] 阶段划分与顺序：`phases[]`，`rank` 可写单值或区间（`rank 1-3`），横向流程会自动画成纵向泳道分区。
+- [ ] 每阶段的研究内容：节点 `rank` 落在对应阶段区间；同阶段多节点用 `row` 或 `at` 排序。
+- [ ] 生物/组学流程优先用专用图元：`cellflask`、`centrifuge`、`pipette`、`incubator`、`gel`、`sequencer`、`computer` 等（见 `style_spec.md`）。
 - [ ] 里程碑：`type: "milestone"`，命名 M1/M2…。
 - [ ] 阶段依赖：跨阶段边按阶段顺序连；未达标回路用 `reflux`。
 - [ ] 输入/输出：阶段产出可写成节点 `attrs.value`。
@@ -53,14 +54,14 @@
 - [ ] 先读源文件的 id/形状名，再写 ops；未命中的 op 不算成功。
 - [ ] 其余元素一律保留，不重建整图。
 
-## 4. 把抽取结果写成 IR 的顺序
+## 4. 把抽取结果写成描述/IR 的顺序
 
-1. 写顶层：`case_id`、`figure_type`、`title`、`direction`、`canvas`。
-2. 写 `nodes`：先主链路，再辅助单元，再原料/废料。
-3. 写 `edges`：按材料顺序逐条；每条补 `source`。
-4. 写 `steps`/`phases`/`chart`。
-5. 写 `uncertainties`：所有缺失/矛盾/推断项。
-6. 用 `validate_ir.py` 校验，错误清零后渲染。
+1. 写文件头：`case`、`type`、`title`、`direction`、`canvas`、`grid`（或直接写 IR 的同名字段）。
+2. 写 `node`：先主链路，再辅助单元，再原料/废料；每个节点带 `src`（或依赖 `default_src`）。
+3. 写 `edge`：按材料顺序逐条；每条补 `src`。
+4. 写 `step`/`phase`/`chart`。
+5. 写 `uncertain`：所有缺失/矛盾/推断项。
+6. `run_case.py` 会自动调用 `build_ir.py` 与 `validate_ir.py`；手工路径先 `build_ir.py` 再 `validate_ir.py`，错误清零后渲染。
 
 ## 5. 常见错误对照
 

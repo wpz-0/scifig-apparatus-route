@@ -38,6 +38,10 @@
 | C6 | 标签压住箭头 | 肉眼查看 PNG | 节点标签带底色会遮住线；改用 `route: "straight"` 的边从侧面出，或调整节点间距 |
 | C7 | 里程碑文字超出菱形 | 肉眼查看 PNG | 缩短标签，或增大节点 `w/h` |
 | C8 | 标题过宽 | `validate_ir.py` 警告 | 缩短标题或换行（标题支持 `\n`） |
+| C9 | 阶段泳道互相叠压 | 多个 `phase` 画成横条且重叠 | 横向流程会自动画成纵向分区；确认各节点 `rank` 落在对应阶段的 `rank`（可写区间 `rank 1-3`）内 |
+| C10 | 图例换行后出画布 | 图例第二行看不到 | 已改为从底部向上换行；仍超出时减少 `legend` 项或增大 `canvas.height` |
+| C11 | 连线起点穿过节点下方标签 | 肉眼查看 PNG | 南向起点已自动下移到标签之下；仍穿过时改用 `port W->E`/`side` 从侧面出线 |
+| C12 | 步骤徽章缺失 | 溯源表 `drawn: false` 的 step | 节点未写 `step` 时会回退用 `steps` 列表中绑定该节点的编号；确认 `step n <node>` 的节点 id 正确 |
 
 ## D. 导出
 
@@ -50,6 +54,8 @@
 | D5 | PNG 无 DPI 信息或 < 300 | `check_export.py` 错误 | 脚本会用 Pillow 回写 dpi；若 Pillow 缺失，记录并 `status=partial` |
 | D6 | PPTX 没有文本/形状 | `check_export.py` 警告/错误 | 确认 IR 有节点标签；chart 类型用原生图表，文本为空属正常，记录说明 |
 | D7 | 导出超时（900 秒预算） | 渲染未结束 | 先保证 SVG 生成；减少 `--formats` 为 `svg,png`；记录降级 |
+| D8 | 编辑后的 SVG 无法生成预览 | `preview_svg.py` 退出码 3 | 依次尝试 cairosvg / rsvg-convert / inkscape / 无头浏览器 / ImageMagick 均不可用；保留编辑后 SVG 与修改记录，如实写明无预览 |
+| D9 | `.scifig` 编译失败 | `build_ir: 第 N 行: ...` | 按行号修正语法（引号未闭合、`frac` 写法、`src` 缺定位）；或改用 `--json` 规范化已有 IR |
 
 ## E. 结果文件
 
