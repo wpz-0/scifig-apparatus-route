@@ -1,0 +1,17 @@
+{
+  "case_id": "demo-01",
+  "task": "示例案例(虚构): 根据材料绘制实验装置图 / 技术路线图 / 数据图, 并保证每个图面元素可追溯到材料.",
+  "output_contract": {
+    "figure_svg": "可编辑 SVG",
+    "figure_png": "PNG 预览",
+    "figure_pdf": "PDF 导出",
+    "editable_source": "可编辑源文件",
+    "traceability": "元素溯源表"
+  },
+  "inputs": [
+    {"name": "paper.txt", "type": "text", "description": "虚构实验方法节选"},
+    {"name": "data.csv", "type": "csv", "description": "虚构数据"},
+    {"name": "实验记录.md", "type": "text", "description": "虚构实验记录"}
+  ],
+  "_note": "本文件仅用于示例自检, 所有内容为虚构。"
+}

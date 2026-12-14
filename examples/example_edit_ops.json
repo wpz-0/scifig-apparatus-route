@@ -1,0 +1,10 @@
+{
+  "file": "/app/output/example_bio_route.svg",
+  "out": "/app/output/example_bio_route_edited.svg",
+  "ops": [
+    {"op": "set_text", "id": "n5", "tag": "text", "text": "上机测序(PE150)"},
+    {"op": "set_attr", "id": "n5", "attr": "fill", "value": "#fef3c7"},
+    {"op": "add_text", "id": "edit-note-1", "x": 80, "y": 960, "text": "修订: 补充测序读长 PE150", "size": 16, "anchor": "start", "fill": "#b45309"}
+  ],
+  "_note": "示例(虚构): file/out 请按实际路径修改; 全部 op 见 scripts/edit_source.py 顶部注释。"
+}

@@ -1,0 +1,15 @@
+# 数据图: 用材料中的真实数据(CSV)绘图, 每个系列标注数据来源
+case bio-route-demo
+type chart
+title "各处理组目标基因相对表达量"
+direction lr
+canvas 1400x900 dpi=300
+
+chart bar "" x "处理组" y "相对表达量" ylim 0,12
+series "对照组" color "#64748b" ; src "data.csv#r2-r4" "对照组"
+point "对照组" 1.0 sd 0.08
+series "低剂量组" color "#2563eb" ; src "data.csv#r5-r7" "低剂量组"
+point "低剂量组" 4.2 sd 0.5
+series "高剂量组" color "#dc2626" ; src "data.csv#r8-r10" "高剂量组"
+point "高剂量组" 9.6 sd 1.1
+uncertain "误差棒为材料给出的标准差; 未提供显著性标记"
