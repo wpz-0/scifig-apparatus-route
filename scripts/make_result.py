@@ -29,6 +29,7 @@ import platform
 import sys
 
 FIELD_HINTS = [
+    (["traceab", "provenance_table"], "traceability"),
     (["svg", "editable_source", "source_file", "editable", "vector"], "svg"),
     (["pptx", "slide", "powerpoint"], "pptx"),
     (["png", "preview", "image", "raster"], "png"),
@@ -45,6 +46,7 @@ FIELD_HINTS = [
     (["status"], "status"),
     (["figure", "title", "result", "output"], "main_result"),
 ]
+FORMATS = ("pptx", "svg", "png", "pdf")
 
 
 def sha256(path):
@@ -73,15 +75,34 @@ def artifact_entry(path, outdir, role, fmt, editable):
     }
 
 
-def map_contract(contract, result):
-    """把 output_contract 字段名映射到 result 的实际内容。"""
+def map_contract(contract, result, figures=None):
+    """把 output_contract 字段名映射到 result 的实际内容。
+
+    多图工单时, 字段名若同时含"图名/类型"(如 route、chart 或文件名前缀)与"格式"(svg/png/pdf/pptx),
+    优先映射到对应那张图的文件, 避免把主图误填到其它图的字段。
+    """
     fields = list(contract.keys()) if isinstance(contract, dict) else list(contract)
+    figures = figures or []
     mapped, unmapped = {}, []
     for f in fields:
         name = f if isinstance(f, str) else str(f.get("name", f))
         desc = contract.get(f) if isinstance(contract, dict) else (f.get("description") if isinstance(f, dict) else None)
         key = name.lower()
         hit = None
+        fmt = next((x for x in FORMATS if x in key), None)
+        if fmt:
+            for fig in figures:
+                stem = str(fig.get("stem", "")).lower()
+                ftype = str(fig.get("figure_type", "")).lower()
+                if (stem and stem in key) or (ftype and ftype in key):
+                    path = fig.get("files_abs", {}).get(fmt)
+                    if path:
+                        mapped[name] = {"description": desc, "value": os.path.relpath(path, result["_outdir"]).replace("\\", "/"),
+                                        "from": f"figures[{fig.get('stem')}].{fmt}"}
+                        hit = "done"
+                        break
+        if hit:
+            continue
         for hints, target in FIELD_HINTS:
             if any(h in key for h in hints):
                 hit = target
@@ -166,7 +187,20 @@ def build(a):
     if a.extra:
         for p in a.extra:
             if os.path.exists(p):
-                artifacts.append(artifact_entry(p, a.outdir, os.path.splitext(p)[1].lstrip(".") + " 附件", None, None))
+                base = os.path.basename(p).lower()
+                if base.startswith("traceability"):
+                    role, editable = "元素溯源表", True
+                elif base.endswith((".json",)):
+                    role, editable = "校验/渲染报告", False
+                else:
+                    role, editable = os.path.splitext(p)[1].lstrip(".") + " 附件", None
+                artifacts.append(artifact_entry(p, a.outdir, role, os.path.splitext(p)[1].lstrip("."), editable))
+    figures = []
+    if a.figures and os.path.exists(a.figures):
+        with open(a.figures, encoding="utf-8") as f:
+            figures = json.load(f)
+    for fig in figures:
+        fig["files_abs"] = {os.path.splitext(fn)[1].lstrip("."): os.path.join(a.outdir, fn) for fn in fig.get("files", [])}
 
     sources = []
     for n in ir.get("nodes", []):
@@ -214,6 +248,7 @@ def build(a):
         "status_reason": a.reason,
         "figure_type": ir.get("figure_type"),
         "title": ir.get("title"),
+        "figures": [{k: v for k, v in fig.items() if k != "files_abs"} for fig in figures] or None,
         "inputs": inputs,
         "input_identifiers": {"case_file": a.case, "ir_file": a.ir, "input_dir": a.input_dir},
         "main_result": main,
@@ -232,20 +267,30 @@ def build(a):
             "model_requests": a.requests,
             "libraries": lib_versions(),
             "font": a.font,
-            "skill_version": "1.0.0",
+            "skill_version": "2.0.0",
         },
     }
     contract = case.get("output_contract")
     for k in ("svg", "png", "pdf", "pptx"):  # 便于按字段名直接映射
         result[k] = main.get(k)
     result["ir"] = relpath(ir_out, a.outdir) if ir and os.path.exists(ir_out) else None
+    for p in (a.extra or []):
+        if os.path.basename(p) == "traceability.json" and os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                tr = json.load(f)
+            result["traceability"] = {"file": relpath(p, a.outdir), "drawn": tr.get("drawn"),
+                                      "total": tr.get("total"),
+                                      "elements": len(tr.get("rows", []))}
+            break
+    result["_outdir"] = a.outdir
     if contract:
-        mapped, unmapped = map_contract(contract, result)
+        mapped, unmapped = map_contract(contract, result, figures)
         result["output_contract_result"] = mapped
         result["unmapped_contract_fields"] = unmapped
         for name, m in mapped.items():  # 顶层同时给出, 方便平台按字段名直接读取
             if m.get("value") is not None and name not in result:
                 result[name] = m["value"]
+    result.pop("_outdir", None)
     out = os.path.join(a.outdir, "result.json")
     with open(out, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
@@ -281,6 +326,7 @@ def main(argv=None):
     b.add_argument("--case-id", default=None)
     b.add_argument("--input-dir", default="/input")
     b.add_argument("--extra", nargs="*", default=[])
+    b.add_argument("--figures", default=None, help="run_case.py 生成的 figures.json(多图工单)")
     b.add_argument("--uncertainty", nargs="*", default=[])
     b.add_argument("--font", default="")
     b.add_argument("--elapsed", type=float, default=0.0)
