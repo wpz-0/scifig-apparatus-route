@@ -69,10 +69,21 @@ def check_svg(path, ir):
     if not_found:
         rep["errors"].append(f"SVG 中找不到节点: {not_found}")
     rep["nodes_traced"] = len(ids & present)
+    eids = {e["id"] for e in ir.get("edges", [])}
+    epresent = set(re.findall(r'data-edge-id="([^"]+)"', raw))
+    rep["edges_traced"] = len(eids & epresent)
+    if eids - epresent:
+        rep["errors"].append(f"SVG 中找不到连线: {sorted(eids - epresent)}")
+    steps = {s["n"] for s in ir.get("steps", []) if s.get("node")}
+    spresent = set(re.findall(r'data-step="([^"]+)"', raw))
+    rep["steps_traced"] = len(steps & {int(x) for x in spresent if x.isdigit()})
+    rep["has_ir_metadata"] = 'id="scifig-ir"' in raw
+    if not rep["has_ir_metadata"] and ir.get("figure_type") != "chart":
+        rep["warnings"].append("SVG 未内嵌 IR 元数据(非本工具生成或被破坏)")
     rep["text_elements"] = len(root.findall(".//s:text", ns))
     fam = root.get("font-family", "")
     rep["font_family"] = fam
-    if not fam:
+    if not fam and ir.get("figure_type") != "chart":
         rep["warnings"].append("SVG 根元素未声明 font-family")
     rep["bytes"] = os.path.getsize(path)
     rep["ok"] = not rep["errors"]
@@ -106,7 +117,7 @@ def check_png(path, ir):
     rep.update(info)
     canvas = ir.get("canvas", {})
     exp_w = float(canvas.get("width", 0)) * canvas.get("dpi", 300) / 96
-    if canvas.get("width") and abs(info["width"] - exp_w) > 2:
+    if canvas.get("width") and ir.get("figure_type") != "chart" and abs(info["width"] - exp_w) > 2:
         rep["warnings"].append(f"宽度 {info['width']} 与 画布×DPI/96={exp_w:.0f} 不一致")
     if info["dpi"] is None:
         rep["errors"].append("PNG 缺少 pHYs 物理分辨率信息")
