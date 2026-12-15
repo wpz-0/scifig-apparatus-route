@@ -380,7 +380,7 @@ def normalize_json(ir, case_id=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("spec", nargs="?", help=".scifig 描述文件")
+    ap.add_argument("spec", nargs="?", help=".scifig 描述文件（也接受 .scifig.txt）")
     ap.add_argument("--json", default=None, help="改为规范化已有 JSON IR")
     ap.add_argument("--out", required=True)
     ap.add_argument("--case", default=None, help="case.json, 用于补 case_id")
@@ -395,7 +395,7 @@ def main(argv=None):
             ir = normalize_json(json.load(f), case_id)
     else:
         if not a.spec:
-            ap.error("需要 .scifig 文件或 --json")
+            ap.error("需要 .scifig（或 .scifig.txt）文件或 --json")
         with open(a.spec, encoding="utf-8") as f:
             ir = parse_spec(f.read(), case_id)
         ir["_compiled_from"] = os.path.basename(a.spec)

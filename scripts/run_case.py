@@ -33,7 +33,7 @@ import validate_ir  # noqa: E402
 
 
 def call(fn, argv):
-    """调用子脚本 main, 返回 (exit_code, 解析出的 JSON 或原始输出)。"""
+    """调用子脚本 main, 返回 (exit_code, 解析出的 JSON 或原始输出)。子脚本抛异常时记录为错误, 不中断整条工单。"""
     buf = io.StringIO()
     code = 0
     with contextlib.redirect_stdout(buf):
@@ -41,6 +41,9 @@ def call(fn, argv):
             code = fn(argv) or 0
         except SystemExit as e:
             code = int(e.code or 0)
+        except Exception as e:  # 缺文件、坏输入等: 如实记录, 由调用方决定是否继续
+            code = 1
+            buf.write(json.dumps({"error": f"{type(e).__name__}: {e}"}, ensure_ascii=False))
     raw = buf.getvalue().strip()
     try:
         data = json.loads(raw) if raw else {}
@@ -49,10 +52,19 @@ def call(fn, argv):
     return code, data
 
 
+def spec_stem(path):
+    """描述文件名 -> 输出 stem: 同时去掉 .scifig.txt 与单层扩展名。"""
+    base = os.path.basename(path)
+    low = base.lower()
+    if low.endswith(".scifig.txt"):
+        return base[:-len(".scifig.txt")]
+    return os.path.splitext(base)[0]
+
+
 def compile_spec(path, work, case_path):
-    stem = os.path.splitext(os.path.basename(path))[0]
+    stem = spec_stem(path)
     out = os.path.join(work, f"{stem}.ir.json")
-    if path.lower().endswith(".scifig"):
+    if path.lower().endswith((".scifig", ".scifig.txt")):  # 运行时用 .scifig；随 Skill 分发的示例用 .scifig.txt
         try:
             with open(path, encoding="utf-8") as f:
                 case_id = None

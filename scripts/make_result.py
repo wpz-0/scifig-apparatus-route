@@ -267,7 +267,7 @@ def build(a):
             "model_requests": a.requests,
             "libraries": lib_versions(),
             "font": a.font,
-            "skill_version": "2.0.0",
+            "skill_version": "2.0.1",
         },
     }
     contract = case.get("output_contract")
