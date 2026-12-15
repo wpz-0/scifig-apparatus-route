@@ -1,0 +1,426 @@
+{
+  "schema_version": "1.0",
+  "case_id": "example-apparatus-01",
+  "diagram": {
+    "kind": "apparatus",
+    "title": "示例：固定床反应装置（自拟材料，仅演示）",
+    "subtitle": "物料与加热关系示意 · 液相为取样分析 · 端口为逻辑连接，非实际几何",
+    "language": "zh"
+  },
+  "materials": [
+    {
+      "id": "m1",
+      "path": "examples/minimal/material.example.md",
+      "role": "primary"
+    }
+  ],
+  "flow_types": [
+    {
+      "id": "ft_material",
+      "label": "物料",
+      "line": "solid",
+      "color": "#0072B2",
+      "width": 2.4,
+      "marker": "arrow"
+    },
+    {
+      "id": "ft_energy",
+      "label": "能量",
+      "line": "dashed",
+      "color": "#D55E00",
+      "width": 2.0,
+      "marker": "arrow"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "kind": "apparatus",
+      "label": "进料泵 P-1",
+      "specs": {
+        "flow_rate": "1.0 mL/min"
+      },
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句",
+        "quote": "原料液由进料泵 P-1 以 1.0 mL/min 送入固定床反应器 R-1"
+      }
+    },
+    {
+      "id": "r1",
+      "kind": "apparatus",
+      "label": "固定床反应器 R-1",
+      "specs": {
+        "temperature": "180 °C"
+      },
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句",
+        "quote": "送入固定床反应器 R-1，反应器置于管式炉 F-1 内，控温 180 °C"
+      },
+      "ports": [
+        {
+          "id": "feed",
+          "role": "in",
+          "flows": [
+            "ft_material"
+          ],
+          "side": "w",
+          "at": 0.76
+        },
+        {
+          "id": "heating",
+          "role": "in",
+          "flows": [
+            "ft_energy"
+          ],
+          "side": "w",
+          "at": 0.24
+        }
+      ]
+    },
+    {
+      "id": "f1",
+      "kind": "apparatus",
+      "label": "管式炉 F-1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句",
+        "quote": "反应器置于管式炉 F-1 内，控温 180 °C"
+      }
+    },
+    {
+      "id": "c1",
+      "kind": "apparatus",
+      "label": "冷阱 C-1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句",
+        "quote": "反应器出口气相经冷阱 C-1 冷凝后进入在线气相色谱 GC-1 分析"
+      },
+      "ports": [
+        {
+          "id": "gas",
+          "role": "out",
+          "flows": [
+            "ft_material"
+          ],
+          "side": "e",
+          "at": 0.24
+        },
+        {
+          "id": "liquid",
+          "role": "out",
+          "flows": [
+            "ft_material"
+          ],
+          "side": "e",
+          "at": 0.76
+        }
+      ]
+    },
+    {
+      "id": "gc1",
+      "kind": "data",
+      "label": "在线气相色谱 GC-1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句",
+        "quote": "进入在线气相色谱 GC-1 分析"
+      }
+    },
+    {
+      "id": "v1",
+      "kind": "output",
+      "label": "接收瓶 V-1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句",
+        "quote": "液相收集于接收瓶 V-1"
+      }
+    },
+    {
+      "id": "gc2",
+      "kind": "data",
+      "label": "气相色谱 GC-2",
+      "source": {
+        "material": "m1",
+        "locator": "§2.2 第1句",
+        "quote": "液相产物用气相色谱 GC-2 定量"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "p1",
+      "to": "r1:feed",
+      "flow": "ft_material",
+      "kind": "material",
+      "label": "1.0 mL/min",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句",
+        "quote": "原料液由进料泵 P-1 以 1.0 mL/min 送入固定床反应器 R-1"
+      }
+    },
+    {
+      "id": "e2",
+      "from": "r1",
+      "to": "c1",
+      "flow": "ft_material",
+      "kind": "material",
+      "label": "出口气相",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句",
+        "quote": "反应器出口气相经冷阱 C-1 冷凝后进入在线气相色谱 GC-1 分析"
+      }
+    },
+    {
+      "id": "e3",
+      "from": "c1:gas",
+      "to": "gc1",
+      "flow": "ft_material",
+      "kind": "material",
+      "label": "气相进样",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句",
+        "quote": "反应器出口气相经冷阱 C-1 冷凝后进入在线气相色谱 GC-1 分析"
+      }
+    },
+    {
+      "id": "e4",
+      "from": "c1:liquid",
+      "to": "v1",
+      "flow": "ft_material",
+      "kind": "material",
+      "label": "液相",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句",
+        "quote": "液相收集于接收瓶 V-1"
+      }
+    },
+    {
+      "id": "e5",
+      "from": "v1",
+      "to": "gc2",
+      "flow": "ft_material",
+      "kind": "material",
+      "label": "液相取样",
+      "source": {
+        "material": "m1",
+        "locator": "§2.2 第1句",
+        "quote": "液相产物用气相色谱 GC-2 定量"
+      }
+    },
+    {
+      "id": "e6",
+      "from": "f1",
+      "to": "r1:heating",
+      "flow": "ft_energy",
+      "kind": "energy",
+      "label": "控温 180 °C",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句",
+        "quote": "管式炉 F-1 内，控温 180 °C"
+      }
+    }
+  ],
+  "steps": [],
+  "stages": [],
+  "extraction_index": [
+    {
+      "id": "x1",
+      "label": "进料泵 P-1",
+      "status": "mapped",
+      "mapped_id": "p1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句"
+      }
+    },
+    {
+      "id": "x2",
+      "label": "固定床反应器 R-1",
+      "status": "mapped",
+      "mapped_id": "r1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句"
+      }
+    },
+    {
+      "id": "x3",
+      "label": "管式炉 F-1",
+      "status": "mapped",
+      "mapped_id": "f1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句"
+      }
+    },
+    {
+      "id": "x4",
+      "label": "冷阱 C-1",
+      "status": "mapped",
+      "mapped_id": "c1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句"
+      }
+    },
+    {
+      "id": "x5",
+      "label": "在线气相色谱 GC-1",
+      "status": "mapped",
+      "mapped_id": "gc1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句"
+      }
+    },
+    {
+      "id": "x6",
+      "label": "接收瓶 V-1",
+      "status": "mapped",
+      "mapped_id": "v1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句"
+      }
+    },
+    {
+      "id": "x7",
+      "label": "气相色谱 GC-2",
+      "status": "mapped",
+      "mapped_id": "gc2",
+      "source": {
+        "material": "m1",
+        "locator": "§2.2 第1句"
+      }
+    },
+    {
+      "id": "x8",
+      "label": "备用泵 P-2",
+      "status": "omitted",
+      "reason": "仅在检修时使用，不参与本流程",
+      "source": {
+        "material": "m1",
+        "locator": "§3 第1句"
+      }
+    },
+    {
+      "id": "x9",
+      "label": "P-1 → R-1 原料液",
+      "status": "mapped",
+      "mapped_id": "e1",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句"
+      }
+    },
+    {
+      "id": "x10",
+      "label": "R-1 → C-1 出口气相",
+      "status": "mapped",
+      "mapped_id": "e2",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句"
+      }
+    },
+    {
+      "id": "x11",
+      "label": "C-1 → GC-1 在线分析",
+      "status": "mapped",
+      "mapped_id": "e3",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句"
+      }
+    },
+    {
+      "id": "x12",
+      "label": "C-1 → V-1 液相",
+      "status": "mapped",
+      "mapped_id": "e4",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第3句"
+      }
+    },
+    {
+      "id": "x13",
+      "label": "V-1 → GC-2 定量",
+      "status": "mapped",
+      "mapped_id": "e5",
+      "source": {
+        "material": "m1",
+        "locator": "§2.2 第1句"
+      }
+    },
+    {
+      "id": "x14",
+      "label": "F-1 → R-1 控温",
+      "status": "mapped",
+      "mapped_id": "e6",
+      "source": {
+        "material": "m1",
+        "locator": "§2.1 第2句"
+      }
+    }
+  ],
+  "legend": {
+    "show": true,
+    "position": "bottom-right",
+    "title": "图例",
+    "ports": false
+  },
+  "notes": [
+    {
+      "id": "n1",
+      "text": "示例材料为自拟文本，仅用于演示调用；箭头方向按材料动词确定。",
+      "status": "inferred"
+    }
+  ],
+  "route_checks": [
+    {
+      "path": [
+        "p1",
+        "r1",
+        "c1",
+        "gc1"
+      ],
+      "flow": "ft_material"
+    },
+    {
+      "path": [
+        "c1",
+        "v1"
+      ],
+      "flow": "ft_material"
+    },
+    {
+      "path": [
+        "f1",
+        "r1"
+      ],
+      "flow": "ft_energy"
+    },
+    {
+      "path": [
+        "r1",
+        "p1"
+      ],
+      "flow": "ft_material",
+      "forbid": true
+    }
+  ],
+  "layout": {
+    "rank_gap": 148
+  }
+}

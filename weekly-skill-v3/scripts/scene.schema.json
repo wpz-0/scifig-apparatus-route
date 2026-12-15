@@ -1,0 +1,247 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://play.bohrium.com/skills/apparatus-route-diagram/scene.schema.json",
+  "title": "scidiag scene",
+  "description": "Serializable graphic description for apparatus / flow / route / chart scenes.",
+  "type": "object",
+  "required": ["case_id", "diagram", "flow_types"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0"},
+    "case_id": {"type": "string", "minLength": 1},
+    "diagram": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["apparatus", "flow", "route", "chart", "hybrid"]},
+        "title": {"type": "string"},
+        "subtitle": {"type": "string"},
+        "language": {"type": "string", "default": "zh"},
+        "direction_check": {"type": "boolean"}
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "properties": {
+        "width": {"type": "number", "exclusiveMinimum": 0},
+        "height": {"type": "number", "exclusiveMinimum": 0},
+        "auto": {"type": "boolean"},
+        "background": {"type": "string"}
+      }
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "rank_gap": {"type": "number"},
+        "node_gap": {"type": "number"}
+      }
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path"],
+        "properties": {
+          "id": {"type": "string"},
+          "path": {"type": "string"},
+          "sha256": {"type": "string"},
+          "pages": {"type": "string"},
+          "role": {"enum": ["primary", "secondary", "figure", "data"]},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "flow_types": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string"},
+          "line": {"enum": ["solid", "dashed", "dotted", "dashdot"]},
+          "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+          "width": {"type": "number", "exclusiveMinimum": 0},
+          "marker": {"type": "string"}
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "properties": {
+          "id": {"type": "string"},
+          "kind": {"enum": ["apparatus", "process", "decision", "input", "output", "milestone", "waste", "data", "other"]},
+          "label": {"type": "string"},
+          "sublabel": {"type": "string"},
+          "shape": {"enum": ["rect", "round", "stadium", "circle", "cylinder", "diamond", "hexagon", "document"]},
+          "rank": {"type": "integer", "minimum": 0},
+          "order": {"type": "number"},
+          "stage": {"type": "string"},
+          "pos": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "side"],
+              "properties": {
+                "id": {"type": "string"},
+                "side": {"enum": ["n", "e", "s", "w"]},
+                "at": {"type": "number", "minimum": 0, "maximum": 1},
+                "label": {"type": "string"}
+              }
+            }
+          },
+          "status": {"enum": ["confirmed", "inferred", "conflict", "unknown"]},
+          "critical": {"type": "boolean"},
+          "source": {"$ref": "#/definitions/source"},
+          "style": {"type": "object"},
+          "note": {"type": "string"},
+          "alternatives": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "from", "to", "flow"],
+        "properties": {
+          "id": {"type": "string"},
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "flow": {"type": "string"},
+          "kind": {"enum": ["process", "recirculation", "feedback", "bypass", "waste", "energy", "signal", "dependency"]},
+          "route": {"enum": ["straight", "orthogonal", "curve"]},
+          "waypoints": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}},
+          "label": {"type": "string"},
+          "status": {"enum": ["confirmed", "inferred", "conflict", "unknown"]},
+          "critical": {"type": "boolean"},
+          "source": {"$ref": "#/definitions/source"},
+          "alternatives": {"type": "array", "items": {"type": "object"}},
+          "note": {"type": "string"},
+          "direction_check": {"type": "boolean"}
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "index", "text"],
+        "properties": {
+          "id": {"type": "string"},
+          "index": {"type": ["integer", "string"]},
+          "text": {"type": "string"},
+          "node_id": {"type": "string"},
+          "status": {"enum": ["confirmed", "inferred", "conflict", "unknown"]},
+          "source": {"$ref": "#/definitions/source"}
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "goal": {"type": "string"},
+          "methods": {"type": "array", "items": {"type": "string"}},
+          "inputs": {"type": "array", "items": {"type": "string"}},
+          "outputs": {"type": "array", "items": {"type": "string"}},
+          "milestone": {"type": "boolean"},
+          "rank": {"type": "integer"},
+          "source": {"$ref": "#/definitions/source"}
+        }
+      }
+    },
+    "chart": {
+      "type": "object",
+      "required": ["type", "series"],
+      "properties": {
+        "type": {"enum": ["bar", "line", "scatter"]},
+        "title": {"type": "string"},
+        "x": {"$ref": "#/definitions/axis"},
+        "y": {"$ref": "#/definitions/axis"},
+        "value_labels": {"type": "boolean"},
+        "grid": {"type": "boolean"},
+        "legend_position": {"enum": ["top", "right"]},
+        "source_note": {"type": "string"},
+        "source_data": {
+          "type": "object",
+          "required": ["x_key", "rows"],
+          "properties": {
+            "path": {"type": "string"},
+            "sha256": {"type": "string"},
+            "x_key": {"type": "string"},
+            "rows": {"type": "array", "items": {"type": "object"}},
+            "tolerance": {"type": "number"}
+          }
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "data"],
+            "properties": {
+              "id": {"type": "string"},
+              "label": {"type": "string"},
+              "color": {"type": "string"},
+              "source_column": {"type": "string"},
+              "data": {"type": "array", "minItems": 1},
+              "source": {"$ref": "#/definitions/source"}
+            }
+          }
+        }
+      }
+    },
+    "legend": {
+      "type": "object",
+      "properties": {
+        "show": {"type": "boolean"},
+        "position": {"enum": ["bottom-right", "top-right", "bottom-left", "top-left"]},
+        "title": {"type": "string"},
+        "shapes": {"type": "boolean"},
+        "ports": {"type": "boolean"}
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "id": {"type": "string"},
+          "text": {"type": "string"},
+          "status": {"enum": ["confirmed", "inferred", "conflict", "unknown"]}
+        }
+      }
+    }
+  },
+  "definitions": {
+    "source": {
+      "type": "object",
+      "required": ["material", "locator"],
+      "properties": {
+        "material": {"type": "string"},
+        "locator": {"type": "string"},
+        "quote": {"type": "string"}
+      }
+    },
+    "axis": {
+      "type": "object",
+      "properties": {
+        "label": {"type": "string"},
+        "unit": {"type": "string"},
+        "categories": {"type": "array", "items": {"type": "string"}},
+        "min": {"type": "number"},
+        "max": {"type": "number"}
+      }
+    }
+  }
+}
