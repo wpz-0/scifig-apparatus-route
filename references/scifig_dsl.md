@@ -2,6 +2,7 @@
 
 `build_ir.py` 把 `.scifig` 编译成完整 IR JSON。目的：用 15–40 行写完一张图，少花 token、少出语法错。
 每行一条语句；`#` 开头为注释；文字一律用双引号；`src` 的定位直接复制 `material.py find` 的输出。
+文件名：运行时写在 `$WORK/<stem>.scifig`；随 Skill 分发的示例文件以 `.scifig.txt` 结尾（平台只接受常见文本扩展名），`run_case.py` / `build_ir.py` 两种后缀都识别。
 
 ## 1. 文件头
 

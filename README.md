@@ -51,7 +51,7 @@ python3 "$SKILL_DIR/scripts/run_case.py" --case /input/case.json --work "$WORK" 
 ```
 SKILL.md                      工作流程（Agent 读这个）
 scripts/run_case.py           一条命令跑完案例（编译→校验→渲染→体检→溯源表→result.json）
-scripts/build_ir.py           .scifig -> IR；规范化已有 IR
+scripts/build_ir.py           .scifig / .scifig.txt -> IR；规范化已有 IR
 scripts/material.py           case 摘要；PDF/CSV 抽文本；关键词定位
 scripts/scifig.py             IR -> SVG/PNG/PDF/PPTX（布局、图元库、字体探测、SVG 内嵌 IR）
 scripts/validate_ir.py        IR 结构与语义校验
@@ -61,11 +61,12 @@ scripts/edit_source.py        保留源文件的 SVG/PPTX 局部编辑
 scripts/preview_svg.py        任意 SVG -> PNG/PDF 预览（多渲染器回退，失败如实报告）
 references/                   DSL、IR 规范、工单指南、图面规范、失败清单
 examples/                     虚构示例：装置图 / 流程 / 路线 / 数据图 / 生物路线 / 编辑 ops
+                              （描述文件以 .scifig.txt 结尾——平台只接受常见文本扩展名；运行时写 <stem>.scifig 即可）
 CHANGELOG.md                  版本记录
 LICENSE                       MIT
 ```
 
-> 仓库根目录为当前提交版本（v2.0）。`weekly-skill-v2/` 是同一题目的另一版实现，保留作参考，不参与本版本的安装与评测。
+> 仓库根目录为当前提交版本（v2.0.1）。`weekly-skill-v2/` 是同一题目的另一版实现，保留作参考，不参与本版本的安装与评测。
 
 ## 设计要点
 

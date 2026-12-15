@@ -18,7 +18,7 @@ description: 把科研材料（论文方法段、装置清单、工艺描述、�
 ```
 SKILL.md                      本文件：工作流程
 scripts/run_case.py           一条命令跑完案例：编译→校验→渲染→体检→溯源表→result.json（推荐入口）
-scripts/build_ir.py           精简描述(.scifig) -> IR JSON；也可规范化已有 JSON IR
+scripts/build_ir.py           精简描述(.scifig / .scifig.txt) -> IR JSON；也可规范化已有 JSON IR
 scripts/material.py           读 case.json 摘要；PDF/CSV 抽文本；按关键词检索并给出页码/行号定位
 scripts/scifig.py             IR -> 分层 SVG / PNG / PDF / PPTX（布局、图元库、字体探测；SVG 内嵌 IR）
 scripts/validate_ir.py        IR 结构与语义校验（来源、编号、流向、图例、画布）
@@ -31,7 +31,8 @@ references/ir_schema.md       IR 字段规范（直接写 JSON 时对照）
 references/workorder_guide.md 五类工单的解析清单与建模方法
 references/style_spec.md      图元（含生物/组学）、配色、线型、编号、图例、字体与导出规范
 references/failures.md        失败清单与处置
-examples/                     最小调用示例（虚构数据，仅示意接口）
+examples/                     最小调用示例（虚构数据，仅示意接口；示例描述文件以 .scifig.txt 结尾——
+                              平台只接受常见文本扩展名；运行时写 $WORK/<stem>.scifig 即可，两种后缀脚本都识别）
 README.md                     使用与方法说明（给人看的完整文档）
 ```
 
@@ -46,7 +47,7 @@ WORK=/app/work; OUT=/app/output; mkdir -p "$WORK" "$OUT"
 # 0) 环境自检（1 次）：用虚构示例跑通“编译→渲染→体检”，确认 python、字体、导出库可用
 python3 "$SKILL_DIR/scripts/run_case.py" --case "$SKILL_DIR/examples/case_demo.json" \
     --work /tmp/scifig-selftest/w --out /tmp/scifig-selftest/o \
-    --specs "$SKILL_DIR/examples/example_apparatus_quick.scifig" 2>&1 | head -60
+    --specs "$SKILL_DIR/examples/example_apparatus_quick.scifig.txt" 2>&1 | head -60
 #    看到 "status": "complete" 即环境可用；若报缺 matplotlib/pptx/字体，按 §4 处置并如实记录
 
 # 1) 读案例与材料（2–4 次）：先看 case.json 摘要，再把 PDF/CSV 抽成带定位的文本并检索关键词
@@ -167,11 +168,11 @@ result.json       case_id、status、figures、artifacts、sources、data_mappin
 ```bash
 # 精简描述 -> 全流程（装置图）
 python3 "$SKILL_DIR/scripts/run_case.py" --case "$SKILL_DIR/examples/case_demo.json" --work /tmp/w --out /tmp/o \
-    --specs "$SKILL_DIR/examples/example_apparatus_quick.scifig"
+    --specs "$SKILL_DIR/examples/example_apparatus_quick.scifig.txt"
 # 多图工单（生物路线 + 真实数据图 + 装置图）
 python3 "$SKILL_DIR/scripts/run_case.py" --case "$SKILL_DIR/examples/case_demo.json" --work /tmp/w --out /tmp/o \
-    --specs "$SKILL_DIR/examples/example_bio_route.scifig" "$SKILL_DIR/examples/example_chart_data.scifig" \
-            "$SKILL_DIR/examples/example_apparatus_quick.scifig"
+    --specs "$SKILL_DIR/examples/example_bio_route.scifig.txt" "$SKILL_DIR/examples/example_chart_data.scifig.txt" \
+            "$SKILL_DIR/examples/example_apparatus_quick.scifig.txt"
 ```
 
 `examples/` 下另有 JSON 版示例（`example_flow.json`、`example_route.json`、`example_chart.json`）与 `example_edit_ops.json`。这些示例的所有实体、数据和来源文件均为虚构，**不是正式案例答案**。

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## v2.0.1
+
+- 随 Skill 分发的三个示例描述文件改为 `.scifig.txt`（`example_apparatus_quick` / `example_bio_route` / `example_chart_data`）：平台只接受常见文本扩展名，自定义后缀会被预检拒绝。运行时仍可写 `$WORK/<stem>.scifig`，`run_case.py` 与 `build_ir.py` 同时识别两种后缀。
+- SKILL.md / README / `scifig_dsl.md` 同步说明这一约定。
+- `run_case.py`：`.scifig.txt` 的输出 stem 去掉完整后缀（`example_route.scifig.txt` → `example_route.svg`）；子脚本抛异常（如编辑操作的输入文件不存在）时记录为失败并继续，不再中断整条工单。
+
 ## v2.0.0
 
 - 新增 `scripts/run_case.py`：一条命令完成多图工单（编译 → 校验 → 渲染 → 体检 → 溯源表 → result.json），支持 `--specs` 多张图与 `--edits` 编辑操作。
